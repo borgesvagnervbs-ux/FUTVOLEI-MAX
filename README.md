@@ -5,7 +5,8 @@ Jogo de futvôlei para navegador e celular, feito em HTML, CSS e JavaScript puro
 ## O que tem
 
 - Partidas em 3D, com a câmera atrás do seu time, em duplas (2x2, o padrão) ou quarteto (4x4) contra a CPU.
-- Toques só com pé, perna, coxa, peito ou cabeça. Os botões de Pé, Cabeça, Peito e Pular fazem o movimento na tela, e a força depende de quanto tempo você segura o botão.
+- 20 praias famosas do mundo, algumas à noite. Antes de cada jogo, um mapa-múndi sorteia o país e mostra a bandeira, uma seta no local, o nome do país e a dupla rival.
+- Toques só com pé, perna, coxa, peito ou cabeça. O círculo de ações tem Pular no centro e, em volta, Cabeça, Pé, Peito e Coxa. O boneco faz o movimento na tela, e a força depende de quanto tempo você segura o botão.
 - Alvo na areia mostrando onde a bola vai cair.
 - Jogadores com aparências e atributos diferentes, jogadas de ataque e defesa que evoluem, moedas, XP e campeonatos em chave.
 - No celular: joystick virtual, botões em relevo que vibram, tela cheia na horizontal.
@@ -15,7 +16,7 @@ O progresso fica salvo no navegador do aparelho (localStorage).
 
 ## Controles no teclado
 
-Setas ou WASD movem, espaço pula, Q pé, E cabeça, R peito, Z toque, X ataque e saque, C defesa. Segure ← ou → ao atacar para mirar.
+Setas ou WASD movem, espaço pula, E cabeça, Q pé, R peito, F coxa. Segure para dar força e solte na hora do toque. Segure ← ou → ao atacar para mirar.
 
 ## Publicar com GitHub Pages
 
@@ -38,4 +39,4 @@ Abra o endereço do GitHub Pages no celular.
 | `sw.js` | Service worker que guarda o jogo para funcionar offline |
 | `icon-192.png`, `icon-512.png` | Ícones do app |
 
-Ao mudar o jogo, troque `futvolei-v1` em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
+Ao mudar o jogo, troque o nome do cache (`futvolei-v2`) em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
