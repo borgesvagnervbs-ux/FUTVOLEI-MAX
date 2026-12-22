@@ -53,6 +53,12 @@ section[hidden],nav[hidden]{display:none}
 .pc canvas{width:96px;height:112px;background:var(--card2);border-radius:14px;flex:none}
 .pc h3{font-size:24px}
 .pc.sel{outline:4px solid var(--acc)}
+.pc.next{outline:3px dashed var(--acc)}
+.nat{font-weight:800;font-size:14px}
+.prog{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-bottom:14px}
+.queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px}
+.queue .q{display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px;opacity:.8}
+.queue .q canvas{grid-row:span 2;border-radius:3px}
 .st{display:grid;grid-template-columns:6.5em minmax(0,1fr) 1.8em auto;gap:6px;align-items:center;font-size:14px}
 .bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--sea);border-radius:6px}
@@ -141,6 +147,10 @@ body.touch.inm main{padding:0}
   <button data-a="nav" data-v="camp">Campeonatos</button>
 </nav>
 <main>
+  <section id="v-start" hidden>
+    <div class="card" style="margin-bottom:14px"><h2>Escolha seu jogador</h2><p class="mut" style="margin:6px 0 0">Todos começam no nível 1 e evoluem com XP, treinos e jogadas. Cada um tem a sua nacionalidade, e é do país dele que o avião sai para cada jogo. Depois você desbloqueia, um por um, os outros jogadores do elenco de 101 com as moedas que ganhar. Quanto mais avançado o jogador, melhores os atributos com que ele já chega.</p></div>
+    <div class="grid" id="startList"></div>
+  </section>
   <section id="v-home">
     <div class="hero">
       <canvas id="heroCv" width="960" height="540" aria-label="Quadra de futvôlei na praia com o seu jogador"></canvas>
@@ -159,7 +169,7 @@ body.touch.inm main{padding:0}
     </div>
     <div class="how">
       <div><b>Duplas e quarteto</b>O padrão é 2 contra 2, mas dá para jogar 4 contra 4. Você controla o jogador com a seta, e os colegas jogam sozinhos. Troque o parceiro em Jogadores.</div>
-      <div><b>Volta ao mundo</b>Antes de cada jogo, um mapa-múndi sorteia uma de 20 praias famosas, algumas à noite. Aparecem a bandeira, a seta no mapa, o país e a dupla rival.</div>
+      <div><b>Volta ao mundo</b>Ao tocar em jogar, a praia do jogo já fica definida entre 20 praias famosas, algumas à noite. No mapa-múndi, um aviãozinho sai do país do seu jogador e pousa no país sede. Aparecem a bandeira, o país e a dupla rival.</div><div><b>Elenco de 101</b>Você começa escolhendo 1 de 5 jogadores, homens e mulheres, todos no nível 1. Os outros são desbloqueados um por um com moedas, e os mais avançados já vêm com Pulo, Chute, Cabeceio, Coxa, Peito e Força altos.</div>
       <div><b>Mover</b>Visão 3D de trás do seu time. No celular, o joystick à esquerda anda para frente, para trás e para os lados. No teclado, use as setas ou WASD.</div>
       <div><b>Círculo de ações</b>No centro fica Pular. Em volta: Cabeça em cima, Pé embaixo, Peito à direita e Coxa à esquerda. No teclado: espaço, E, Q, R e F.</div>
       <div><b>Força</b>Segure o botão e solte quando a bola chegar. O medidor mostra a força. Com pé ou cabeça, até 50% a bola sobe para o parceiro e acima disso vira ataque. Peito amortece e coxa levanta. O alvo na areia mostra onde a bola vai cair.</div>
@@ -170,8 +180,10 @@ body.touch.inm main{padding:0}
   </section>
 
   <section id="v-jog" hidden>
-    <p class="mut" style="margin-top:0">Escolha com quem você joga e quem é o parceiro na dupla. No 4x4 entram também os outros contratados, e as vagas que faltarem ficam com reservas. Todos do time ganham XP. Vitórias também dão moedas. Cada nível dá 2 pontos de atributo. Você também pode treinar com moedas.</p>
+    <p class="mut" style="margin-top:0">Escolha com quem você joga e quem é o parceiro. Sem parceiro desbloqueado, um reserva completa a dupla. No 4x4 entram os outros desbloqueados. O elenco tem 101 jogadores, e eles são desbloqueados um por um com moedas, na ordem da fila. Os mais avançados já chegam com nível e atributos mais altos. Todos do time ganham XP, cada nível dá 2 pontos de atributo, e você também pode treinar com moedas.</p>
+    <div class="prog" id="jogProg"></div>
     <div class="grid" id="jogList"></div>
+    <div id="jogNext"></div>
   </section>
 
   <section id="v-mv" hidden>
@@ -217,9 +229,12 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
-const STN={vel:'Velocidade',salto:'Impulsão',pot:'Potência',ctrl:'Controle',ref:'Reflexo'};
+const STN={vel:'Velocidade',salto:'Pulo',chute:'Chute',cabeca:'Cabeceio',coxa:'Coxa',peito:'Peito',forca:'Força'};
 const SK=Object.keys(STN);
-const MAXST=12,MAXMV=5;
+const MAXST=16,MAXMV=5,NPL=101;
+const der=st=>Object.assign({},st,{pot:st.forca,ctrl:(st.chute+st.cabeca+st.coxa+st.peito)/4,ref:(st.peito+st.coxa+st.salto)/3});
+const PCK={'pé':'chute','perna':'chute','coxa':'coxa','peito':'peito','cabeça':'cabeca'};
+const partSt=(st,pt)=>PCK[pt]?Object.assign({},st,{ctrl:(st[PCK[pt]]*2+st.ctrl)/3}):st;
 const MV={
   cabecada:{n:'Cabeçada',t:'atk',c:100,d:'Cabeça com mais de 50% de força: ataque no meio da quadra rival.'},
   pingo:{n:'Pingo',t:'atk',c:150,d:'Pé ou cabeça entre 50% e 65% de força: bola curtinha logo atrás da rede.'},
@@ -229,13 +244,31 @@ const MV={
   mergulho:{n:'Carrinho',t:'def',c:150,d:'Aperte Pé com a bola longe: você se joga na areia e alcança com o pé.'},
   bloqueio:{n:'Bloqueio',t:'def',c:220,d:'Pule colado na rede para devolver o ataque com peito ou cabeça.'}
 };
-const PL=[
-  {id:'mare',n:'Tiago Maré',e:'Equilibrado',num:7,p:0,sig:'cabecada',b:{vel:5,salto:5,pot:5,ctrl:5,ref:5},L:{skin:'#c68642',hair:'#2b1a0e',hs:'curto',shirt:'#ff4d2e',shorts:'#1d3557',band:null}},
-  {id:'lia',n:'Lia Areia',e:'Veloz e técnica',num:10,p:0,sig:'pingo',b:{vel:7,salto:5,pot:3,ctrl:7,ref:5},L:{skin:'#f1c27d',hair:'#d9a441',hs:'rabo',shirt:'#ffd23f',shorts:'#0a7c86',band:'#ff4d2e',num:'#10252b'}},
-  {id:'bruno',n:'Bruno Coqueiro',e:'Força bruta',num:4,p:300,sig:'voleio',b:{vel:4,salto:5,pot:8,ctrl:4,ref:4},L:{skin:'#8d5524',hair:'#111',hs:'careca',shirt:'#2a9d8f',shorts:'#f4a261',band:null}},
-  {id:'duda',n:'Duda Onda',e:'Rainha do salto',num:11,p:450,sig:'shark',b:{vel:5,salto:8,pot:5,ctrl:5,ref:4},L:{skin:'#e0ac69',hair:'#7b2d26',hs:'black',shirt:'#9b5de5',shorts:'#222',band:'#ffd23f'}},
-  {id:'kaio',n:'Kaio Farol',e:'Muralha defensiva',num:2,p:600,sig:'bloqueio',b:{vel:5,salto:6,pot:4,ctrl:6,ref:8},L:{skin:'#5c3a21',hair:'#151515',hs:'dread',shirt:'#e63946',shorts:'#f7f0dc',band:'#fff',num:'#fff'}}
-];
+const FN_M=['Tiago','Bruno','Kaio','Rafa','Diego','Léo','Caio','Gabriel','Mateus','Davi','Igor','Renan','Vitor','Enzo','Hugo','Lucas','Murilo','Pedro','Thiago','Otávio','Rui','Nico','Marco','Iago','Joel','Ravi','Fábio','André','Danilo','Samuel','Ian','Luan','Breno','Ícaro','Wesley','Yuri','Alan','Cauã','Heitor','Kenji'];
+const FN_F=['Lia','Duda','Bia','Mari','Júlia','Lara','Nina','Clara','Sofia','Alice','Manu','Luana','Iara','Jade','Cecília','Helena','Paula','Raíssa','Tati','Vivi','Yasmin','Bruna','Carol','Gabi','Isis','Kiara','Lívia','Maya','Olívia','Pietra','Rebeca','Sara','Taís','Valentina','Zoe','Aline','Bel','Dandara','Estela','Flora'];
+const SN=['Maré','Areia','Coqueiro','Onda','Farol','Brisa','Coral','Duna','Concha','Jangada','Tainha','Arrecife','Gaivota','Mangue','Caju','Pitanga','Cajá','Restinga','Salina','Baía','Enseada','Marola','Vento','Sol','Lua','Estrela','Canoa','Remo','Âncora','Pérola','Siri','Golfinho','Tubarão','Arraia','Ostra','Maresia','Ilha','Lagoa','Praia','Recife','Cascalho','Falésia','Correnteza','Cardume','Veleiro'];
+const SKINS=['#ffdbac','#f1c27d','#e0ac69','#c68642','#a0662f','#8d5524','#5c3a21'],HAIRS=['#111','#2b1a0e','#3b2314','#7b2d26','#a0522d','#d9a441','#e8e1d0'];
+const SHIRTS=['#ff4d2e','#ffd23f','#2a9d8f','#9b5de5','#e63946','#0a7c86','#f15bb5','#00bbf9','#06d6a0','#fb8500','#3a86ff','#ef476f'],SHORTS=['#1d3557','#0a7c86','#222','#f4a261','#f7f0dc','#264653','#6d58cf','#e9c46a'];
+const HS_M=['curto','careca','moi','black','dread','curto'],HS_F=['rabo','longo','coque','black','dread','rabo','longo'];
+const SPEC={vel:'Velocista',salto:'Rei do pulo',chute:'Pé de ouro',cabeca:'Cabeça de aço',coxa:'Coxa precisa',peito:'Peito de pedra',forca:'Canhão'};
+const SPECF={salto:'Rainha do pulo'};
+const SIGOF={vel:'mergulho',salto:'shark',chute:'voleio',cabeca:'cabecada',coxa:'pingo',peito:'dominio',forca:'voleio'};
+const NATS=['br','us','mx','cu','jm','pt','es','fr','it','gr','hr','tr','eg','za','mv','th','id','ph','jp','au'];
+const PL=(()=>{let a=20261221;const r=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const rp=x=>x[Math.floor(r()*x.length)],used=new Set(),out=[],KS=['vel','salto','chute','cabeca','coxa','peito','forca'];
+  for(let i=0;i<NPL;i++){
+    const fem=i<5?i%2===1:r()<.5;let n;do n=rp(fem?FN_F:FN_M)+' '+rp(SN);while(used.has(n));used.add(n);
+    let nat=rp(NATS);if(i<5)while(out.some(q=>q.nat===nat))nat=rp(NATS);const t=i<5?0:i/(NPL-1),base=3.3+t*10.2;
+    const ks=[...KS].sort(()=>r()-.5),sp=ks.slice(0,2);
+    const b=Object.fromEntries(KS.map(k=>[k,Math.max(1,Math.min(MAXST,Math.round(base+(r()*2-1)*.9+(sp.includes(k)?2:0))))]));
+    if(i<5){const tot=()=>KS.reduce((u,k)=>u+b[k],0),ot=KS.filter(k=>!sp.includes(k));while(tot()>28){const k=ot.reduce((u,v)=>b[v]>b[u]?v:u);b[k]--}while(tot()<28){const k=ot.reduce((u,v)=>b[v]<b[u]?v:u);b[k]++}}
+    const sig=sp[0]==='salto'&&r()<.4?'bloqueio':SIGOF[sp[0]];
+    const L={skin:rp(SKINS),hair:rp(HAIRS),hs:rp(fem?HS_F:HS_M),shirt:rp(SHIRTS),shorts:rp(SHORTS),band:r()<.35?rp(['#fff','#ffd23f','#ff4d2e','#06d6a0']):null,fem};
+    if(L.hs==='careca')L.hair='#111';
+    if(['#ffd23f','#f7f0dc','#06d6a0','#00bbf9'].includes(L.shirt))L.num='#10252b';
+    const e=(fem&&SPECF[sp[0]]?SPECF[sp[0]]:fem?SPEC[sp[0]].replace('Rei','Rainha'):SPEC[sp[0]])+' · '+STN[sp[1]];
+    out.push({id:'j'+i,idx:i,n,fem,nat,e,num:1+Math.floor(r()*99),p:Math.round(120+i*30),sig,b,L,start:i<5?1:1+Math.floor(i/5),mvl:Math.min(MAXMV,1+Math.floor(i/20)),xtra:i>=40});
+  }return out})();
 const PLM=Object.fromEntries(PL.map(p=>[p.id,p]));
 const CAMPS=[
   {id:'enseada',n:'Copa da Enseada',size:4,dmin:1,dmax:2,prize:220,xp:120,pal:'day',req:()=>true,rq:''},
@@ -253,13 +286,16 @@ const PAL={
 /* ---------- save ---------- */
 const KEY='futvolei-areia-v1';
 let S;
-function newPl(id){const p=PLM[id],mv={cabecada:1,dominio:1};mv[p.sig]=1;return{lvl:1,xp:0,pts:0,up:{vel:0,salto:0,pot:0,ctrl:0,ref:0},mv,atk:MV[p.sig].t==='atk'?p.sig:'cabecada',def:MV[p.sig].t==='def'?p.sig:'dominio'}}
-function defSave(){return{v:1,coins:150,sel:'mare',partner:'lia',mode:2,pl:{mare:newPl('mare'),lia:newPl('lia')},camp:{act:null,won:{}},rec:{w:0,l:0}}}
+function newPl(id){const p=PLM[id],L=p.mvl,mv={cabecada:L,dominio:L};mv[p.sig]=L;if(p.xtra)for(const m of Object.keys(MV))mv[m]=mv[m]||Math.max(1,L-1);return{lvl:p.start,xp:0,pts:p.idx<5?0:0,up:Object.fromEntries(SK.map(k=>[k,0])),mv,atk:MV[p.sig].t==='atk'?p.sig:'cabecada',def:MV[p.sig].t==='def'?p.sig:'dominio'}}
+function defSave(o){o=o||{};return{v:2,coins:o.coins??150,sel:null,partner:null,mode:o.mode||2,pl:{},camp:{act:null,won:(o.camp&&o.camp.won)||{}},rec:o.rec||{w:0,l:0}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}S=s&&s.v===1&&s.pl?s:defSave();S.camp=S.camp||{act:null,won:{}};S.camp.won=S.camp.won||{};S.rec=S.rec||{w:0,l:0};if(!S.pl[S.sel])S.sel=Object.keys(S.pl)[0];partnerId()}
+function load(d){let s=d&&d.S;if(!s){try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}}S=s&&s.v===2&&s.pl?s:defSave(s&&s.v===1?s:null);S.camp=S.camp||{act:null,won:{}};S.camp.won=S.camp.won||{};S.rec=S.rec||{w:0,l:0};for(const k in S.pl)if(!PLM[k])delete S.pl[k];if(!S.pl[S.sel])S.sel=Object.keys(S.pl)[0]||null;if(!S.sel)S.camp.act=null;partnerId()}
 const stats=id=>{const b=PLM[id].b,u=S.pl[id].up;return Object.fromEntries(SK.map(k=>[k,b[k]+(u[k]||0)]))};
 const need=l=>80+l*40;
-const maxLvl=()=>Math.max(...Object.values(S.pl).map(p=>p.lvl));
+const maxLvl=()=>Math.max(1,...Object.values(S.pl).map(p=>p.lvl));
+const nextId=()=>{const p=PL.find(p=>!S.pl[p.id]);return p?p.id:null};
+const fname=id=>id&&PLM[id]?PLM[id].n.split(' ')[0]:'Reserva';
+const natOf=id=>SCM[PLM[id].nat];
 function addXp(id,xp){const P=S.pl[id];P.xp+=xp;let u=0;while(P.xp>=need(P.lvl)){P.xp-=need(P.lvl);P.lvl++;P.pts+=2;u++}return u}
 const trainCost=v=>60+25*v;
 const mvCost=(m,l)=>l?Math.round(80*l+MV[m].c*.4):MV[m].c;
@@ -282,9 +318,11 @@ function drawPlayer(c,L,x,y,o={}){
   if(L.hs==='black')circ(c,-2,-99,17);
   if(L.hs==='dread'){c.strokeStyle=L.hair;c.lineWidth=4;c.lineCap='round';for(let i=-9;i<=3;i+=4){c.beginPath();c.moveTo(i,-100);c.lineTo(i-4,-76);c.stroke()}}
   if(L.hs==='rabo'){c.beginPath();c.ellipse(-15,-91,6,10,.5,0,Math.PI*2);c.fill()}
+  if(L.hs==='longo')rr(c,-14,-104,17,32,7);
+  if(L.hs==='coque')circ(c,-11,-106,7);
   c.fillStyle=L.skin;circ(c,0,-95,12);
   c.fillStyle=L.hair;
-  if(L.hs==='curto'||L.hs==='rabo'||L.hs==='dread'){c.beginPath();c.arc(0,-96,12.6,Math.PI*1.02,Math.PI*1.98);c.fill()}
+  if(['curto','rabo','dread','longo','coque'].includes(L.hs)){c.beginPath();c.arc(0,-96,12.6,Math.PI*1.02,Math.PI*1.98);c.fill()}
   if(L.hs==='moi')rr(c,-3,-112,7,14,3);
   if(L.hs==='careca'){c.fillStyle='rgba(255,255,255,.25)';circ(c,-3,-102,4)}
   if(L.band){c.fillStyle=L.band;c.fillRect(-12.5,-101,25,4)}
@@ -332,33 +370,44 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 function top(){$('cCoins').textContent=S.coins;$('cWins').textContent=S.rec.w;$('cTit').textContent=Object.values(S.camp.won).reduce((a,b)=>a+b,0)}
 function show(v){
   if(v!=='match'&&M)endLoop();
-  view=v;for(const s of ['home','jog','mv','camp','match'])$('v-'+s).hidden=s!==v;
+  if(v!=='start'&&!S.sel)v='start';
+  view=v;for(const s of ['start','home','jog','mv','camp','match'])$('v-'+s).hidden=s!==v;
   document.body.classList.toggle('inm',v==='match');
-  $('nav').hidden=v==='match';
+  $('nav').hidden=v==='match'||v==='start';
   for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v);
   top();
-  if(v==='home')renderHome();if(v==='jog')renderJog();if(v==='mv')renderMv();if(v==='camp')renderCamp();
+  if(v==='start')renderStart();if(v==='home')renderHome();if(v==='jog')renderJog();if(v==='mv')renderMv();if(v==='camp')renderCamp();
   save();
 }
-function portrait(cv,id){const c=cv.getContext('2d'),d=devicePixelRatio||1;cv.width=96*d;cv.height=112*d;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,96,112);drawPlayer(c,PLM[id]?PLM[id].L:id,48,106,{s:.92,num:PLM[id]?.num})}
+function portrait(cv,id){const c=cv.getContext('2d'),d=devicePixelRatio||1;cv.width=96*d;cv.height=112*d;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,96,112);const p=PLM[id];drawPlayer(c,p?p.L:id,48,106,{s:.92,num:p?.num});if(p){c.fillStyle='rgba(0,0,0,.25)';c.fillRect(5,5,32,22);drawFlag(c,p.nat,6,6,30,20)}}
 function renderHome(){
   const id=S.sel,P=S.pl[id],p=PLM[id],st=stats(id);
-  $('hName').textContent=p.n.split(' ')[0]+' & '+PLM[partnerId()].n.split(' ')[0];
+  const pid=partnerId();$('hName').textContent=fname(id)+' & '+fname(pid);
   for(const b of document.querySelectorAll('[data-a=mode]'))b.className=+b.dataset.n===modeN()?'':'alt';
-  $('hInfo').textContent=`Você joga com ${p.n} (nível ${P.lvl}) e ${PLM[S.partner].n} é o parceiro. Seu ataque: ${MV[P.atk].n} (nv ${P.mv[P.atk]}). Sua defesa: ${MV[P.def].n} (nv ${P.mv[P.def]}).`;
+  $('hInfo').textContent=`Você joga com ${p.n} (${natOf(id).p}, nível ${P.lvl}) e ${pid?PLM[pid].n+' é o parceiro':'um reserva é o parceiro'}. Seu ataque: ${MV[P.atk].n} (nv ${P.mv[P.atk]}). Sua defesa: ${MV[P.def].n} (nv ${P.mv[P.def]}).`;
   const cv=$('heroCv'),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);
-  const q=PLM[partnerId()],mk=(L,x,z,h,side,num)=>({L,x,z,h,side,num,g:h<=0,run:h?0:.6,vx:0,dive:0,partT:0});
+  const q=pid?PLM[pid]:{L:{skin:'#c68642',hair:'#111',hs:'curto',shirt:'#264653',shorts:'#f7f0dc'},num:12},mk=(L,x,z,h,side,num)=>({L,x,z,h,side,num,g:h<=0,run:h?0:.6,vx:0,dive:0,partT:0});
   drawWorld(c,bgFor('br'),[mk(p.L,-90,-170,60,-1,p.num),mk(q.L,130,-300,0,-1,q.num),mk({skin:'#ffdbac',hair:'#333',hs:'moi',shirt:'#264653',shorts:'#e9c46a'},-120,210,0,1,9),mk({skin:'#8d5524',hair:'#111',hs:'black',shirt:'#264653',shorts:'#e9c46a'},130,300,0,1,5)],{x:-80,z:-150,h:250,rot:.4});
 }
+const statRows=(st,P,id)=>SK.map(k=>`<span>${STN[k]}</span><span class="bar"><i style="width:${st[k]/MAXST*100}%"></i></span><b>${st[k]}</b>${P?(st[k]>=MAXST?'<span class="mut">máx</span>':P.pts>0?`<button class="sm" data-a="st" data-id="${id}" data-k="${k}">+1</button>`:`<button class="sm alt" data-a="st" data-id="${id}" data-k="${k}">+1 · ${trainCost(st[k])}</button>`):'<span></span>'}`).join('');
+const natLine=p=>`<div class="nat">${esc(SCM[p.nat].p)} · Nº ${p.idx+1} de ${NPL}</div>`;
+function renderStart(){
+  $('startList').innerHTML=PL.slice(0,5).map(p=>`<div class="card pc"><div class="top"><canvas data-pt="${p.id}"></canvas><div><h3>${esc(p.n)}</h3>${natLine(p)}<div class="mut">${esc(p.e)}</div><div>Especial: <b>${MV[p.sig].n}</b></div><div>Nível 1</div></div></div><div class="st">${statRows(p.b,null,p.id)}</div><div class="row"><button class="hot" data-a="pick" data-id="${p.id}">Escolher ${p.fem?'ela':'ele'}</button></div></div>`).join('');
+  for(const cv of document.querySelectorAll('#startList [data-pt]'))portrait(cv,cv.dataset.pt);
+}
 function renderJog(){
-  $('jogList').innerHTML=PL.map(p=>{
-    const P=S.pl[p.id],st=P?stats(p.id):p.b;
-    const rows=SK.map(k=>`<span>${STN[k]}</span><span class="bar"><i style="width:${st[k]/MAXST*100}%"></i></span><b>${st[k]}</b>${P?(st[k]>=MAXST?'<span class="mut">máx</span>':P.pts>0?`<button class="sm" data-a="st" data-id="${p.id}" data-k="${k}">+1</button>`:`<button class="sm alt" data-a="st" data-id="${p.id}" data-k="${k}">+1 · ${trainCost(st[k])}</button>`):'<span></span>'}`).join('');
-    return `<div class="card pc ${S.sel===p.id||S.partner===p.id?'sel':''}"><div class="top"><canvas data-pt="${p.id}"></canvas><div><h3>${esc(p.n)}</h3><div class="mut">${esc(p.e)}</div><div>Especial: <b>${MV[p.sig].n}</b></div>${P?`<div>Nível ${P.lvl}${P.pts?` · <b style="color:var(--acc)">${P.pts} pontos livres</b>`:''}</div>`:''}</div></div>
-      ${P?`<div class="bar xp" title="XP"><i style="width:${P.xp/need(P.lvl)*100}%"></i></div><small class="mut">XP ${P.xp}/${need(P.lvl)}</small>`:''}
-      <div class="st">${rows}</div>
-      <div class="row">${P?(S.sel===p.id?'<button disabled>Você joga</button>':`<button data-a="sel" data-id="${p.id}">Jogar com ele</button>`)+(S.partner===p.id?'<button disabled class="alt">Parceiro</button>':S.sel===p.id?'':`<button class="alt" data-a="par" data-id="${p.id}">Parceiro</button>`)+`<button class="alt" data-a="mvgo" data-id="${p.id}">Jogadas</button>`:`<button class="hot" data-a="buy" data-id="${p.id}">Contratar · ${p.p} moedas</button>`}</div></div>`}).join('');
-  for(const cv of document.querySelectorAll('[data-pt]'))portrait(cv,cv.dataset.pt);
+  const own=PL.filter(p=>S.pl[p.id]),nx=nextId(),nxp=nx&&PLM[nx];
+  $('jogProg').innerHTML=`<b>Elenco: ${own.length} de ${NPL} desbloqueados</b><span class="bar"><i style="width:${own.length/NPL*100}%"></i></span>`;
+  const card=p=>{const P=S.pl[p.id],st=P?stats(p.id):p.b,ele=p.fem?'ela':'ele';
+    return `<div class="card pc ${S.sel===p.id||S.partner===p.id?'sel':''} ${P?'':'next'}"><div class="top"><canvas data-pt="${p.id}"></canvas><div><h3>${esc(p.n)}</h3>${natLine(p)}<div class="mut">${esc(p.e)}</div><div>Especial: <b>${MV[p.sig].n}</b></div><div>Nível ${P?P.lvl:p.start}${P&&P.pts?` · <b style="color:var(--acc)">${P.pts} pontos livres</b>`:''}</div></div></div>
+      ${P?`<div class="bar xp" title="XP"><i style="width:${P.xp/need(P.lvl)*100}%"></i></div><small class="mut">XP ${P.xp}/${need(P.lvl)}</small>`:'<small class="mut">Próximo a desbloquear. Já vem com estes atributos:</small>'}
+      <div class="st">${statRows(st,P,p.id)}</div>
+      <div class="row">${P?(S.sel===p.id?'<button disabled>Você joga</button>':`<button data-a="sel" data-id="${p.id}">Jogar com ${ele}</button>`)+(S.partner===p.id?'<button disabled class="alt">Parceiro</button>':S.sel===p.id?'':`<button class="alt" data-a="par" data-id="${p.id}">Parceiro</button>`)+`<button class="alt" data-a="mvgo" data-id="${p.id}">Jogadas</button>`:`<button class="hot" data-a="buy" data-id="${p.id}">Desbloquear · ${p.p} moedas</button>`}</div></div>`};
+  $('jogList').innerHTML=(nxp?card(nxp):'<div class="card"><h3>Elenco completo!</h3><p class="mut">Você desbloqueou todos os 101 jogadores.</p></div>')+own.map(card).join('');
+  const fut=nx?PL.slice(nxp.idx+1,nxp.idx+9):[];
+  $('jogNext').innerHTML=fut.length?`<h3 style="margin:18px 0 8px">Na fila</h3><div class="queue">${fut.map(p=>`<div class="q"><canvas data-fl="${p.nat}" width="30" height="20"></canvas><span>Nº ${p.idx+1} · <b>${esc(p.n)}</b></span><span class="mut">nível ${p.start} · ${p.p} moedas</span></div>`).join('')}</div>`:'';
+  for(const cv of document.querySelectorAll('#jogList [data-pt]'))portrait(cv,cv.dataset.pt);
+  for(const cv of document.querySelectorAll('[data-fl]'))drawFlag(cv.getContext('2d'),cv.dataset.fl,0,0,30,20);
 }
 let mvId=null;
 function renderMv(){
@@ -376,7 +425,7 @@ function renderCamp(){
   let h='';
   if(A){
     const C=CM[A.id],tot=Math.log2(C.size);
-    const nm=i=>{const p=A.ps[i];return p.u?((A.mode||2)===4?'Seu time':'Você ('+PLM[S.sel].n.split(' ')[0]+' & '+PLM[partnerId()].n.split(' ')[0]+')'):p.n};
+    const nm=i=>{const p=A.ps[i];return p.u?((A.mode||2)===4?'Seu time':'Você ('+fname(S.sel)+' & '+fname(partnerId())+')'):p.n};
     let cols='';
     for(let r=0;r<tot;r++){
       const R=A.r[r],n=C.size>>(r+1);
@@ -421,7 +470,8 @@ document.addEventListener('click',e=>{
   if(a==='mode'){S.mode=+b.dataset.n;show(view)}
   if(a==='mvp'){mvId=id;show(view)}
   if(a==='mvgo'){mvId=id;show('mv')}
-  if(a==='buy'){const p=PLM[id];if(S.coins<p.p)return toast('Moedas insuficientes');S.coins-=p.p;S.pl[id]=newPl(id);toast(p.n+' entrou no time!');show('jog')}
+  if(a==='pick'){if(S.sel)return;S.pl[id]=newPl(id);S.sel=id;toast(PLM[id].n+' é o seu jogador!');show('home')}
+  if(a==='buy'){const p=PLM[id];if(id!==nextId())return;if(S.coins<p.p)return toast('Moedas insuficientes');S.coins-=p.p;S.pl[id]=newPl(id);toast(p.n+' foi desbloqueado!');show('jog')}
   if(a==='st'){const P=S.pl[id],v=stats(id)[b.dataset.k];if(v>=MAXST)return;if(P.pts>0)P.pts--;else{const c=trainCost(v);if(S.coins<c)return toast('Moedas insuficientes');S.coins-=c}P.up[b.dataset.k]++;show('jog')}
   if(a==='mvup'){const P=S.pl[mvId],m=b.dataset.m,l=P.mv[m]||0,c=mvCost(m,l);if(S.coins<c)return toast('Moedas insuficientes');S.coins-=c;P.mv[m]=l+1;if(!l){P[MV[m].t]=m;toast(MV[m].n+' aprendida e equipada')}else toast(MV[m].n+' agora no nível '+(l+1));show('mv')}
   if(a==='eq'){const P=S.pl[mvId],m=b.dataset.m;P[MV[m].t]=m;show('mv')}
@@ -546,22 +596,38 @@ function mapBase(){
   for(const r of LAND){c.beginPath();for(let i=0;i<r.length;i+=2)c.lineTo(mapX(r[i]),mapY(r[i+1]));c.closePath();c.fill();c.stroke()}
   return mapCv;
 }
+const FLY=3.1;
+function drawPlane(c,x,y,a,sc){c.save();c.translate(x,y);c.rotate(a);c.scale(sc,sc);
+  c.fillStyle='rgba(0,0,0,.22)';c.save();c.translate(6,9);c.beginPath();c.ellipse(0,0,17,4,0,0,Math.PI*2);c.fill();c.restore();
+  c.fillStyle='#fff';c.strokeStyle='#10252b';c.lineWidth=1.4;
+  c.beginPath();c.moveTo(-3,0);c.lineTo(-9,-17);c.lineTo(-4,-17);c.lineTo(6,-2);c.lineTo(6,2);c.lineTo(-4,17);c.lineTo(-9,17);c.closePath();c.fill();c.stroke();
+  c.beginPath();c.moveTo(-15,0);c.lineTo(-19,-7);c.lineTo(-16,-7);c.lineTo(-11,-1);c.lineTo(-11,1);c.lineTo(-16,7);c.lineTo(-19,7);c.closePath();c.fill();c.stroke();
+  c.beginPath();c.ellipse(0,0,19,3.6,0,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle='#ff4d2e';c.fillRect(-12,-1,22,2);c.fillStyle='#0a7c86';circ(c,15,0,1.8);
+  c.restore()}
 function drawIntro(c){
-  const t=M.introT,SET=2.4,k=Math.min(1,t/SET),idx=M.seq[Math.min(M.seq.length-1,Math.floor(M.seq.length*(1-(1-k)**2.2)))],s=SCENES[idx],done=t>=SET;
+  const t=M.introT,s=M.scene,o=M.from,T0=.35,k=clamp((t-T0)/(FLY-T0-.25),0,1),e=k<.5?2*k*k:1-(-2*k+2)**2/2,done=t>=FLY;
   c.drawImage(mapBase(),0,0,W,H);
-  for(const p of SCENES){c.fillStyle='rgba(255,255,255,.85)';circ(c,mapX(p.lon),mapY(p.lat),3.2)}
-  const x=mapX(s.lon),y=mapY(s.lat);
-  c.strokeStyle='#ff4d2e';c.lineWidth=3;const pr=done?10+((t*30)%26):12;c.globalAlpha=done?1-((t*30)%26)/26:1;c.beginPath();c.arc(x,y,pr,0,Math.PI*2);c.stroke();c.globalAlpha=1;
-  c.fillStyle='#ff4d2e';circ(c,x,y,5);
-  if(done){const bo=Math.sin(t*6)*6,ay=y-16+bo;c.strokeStyle='#fff';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(x,ay-64);c.lineTo(x,ay-12);c.stroke();c.fillStyle='#fff';c.beginPath();c.moveTo(x,ay+4);c.lineTo(x-17,ay-20);c.lineTo(x+17,ay-20);c.fill();
-    c.strokeStyle='#ff4d2e';c.lineWidth=5;c.beginPath();c.moveTo(x,ay-62);c.lineTo(x,ay-14);c.stroke();c.fillStyle='#ff4d2e';c.beginPath();c.moveTo(x,ay);c.lineTo(x-11,ay-16);c.lineTo(x+11,ay-16);c.fill()}
+  for(const p of SCENES){c.fillStyle='rgba(255,255,255,.8)';circ(c,mapX(p.lon),mapY(p.lat),3)}
+  const x0=mapX(o.lon),y0=mapY(o.lat),x1=mapX(s.lon),y1=mapY(s.lat),dd=Math.hypot(x1-x0,y1-y0),cx=(x0+x1)/2,cy=Math.max(40,(y0+y1)/2-Math.max(40,dd*.32));
+  const Q=u=>[(1-u)**2*x0+2*(1-u)*u*cx+u*u*x1,(1-u)**2*y0+2*(1-u)*u*cy+u*u*y1];
+  c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=2;c.setLineDash([3,7]);c.beginPath();c.moveTo(x0,y0);c.quadraticCurveTo(cx,cy,x1,y1);c.stroke();
+  c.strokeStyle='#ff4d2e';c.lineWidth=3;c.setLineDash([9,6]);c.beginPath();for(let u=0;u<=e+1e-4;u+=.02){const [a,b]=Q(Math.min(u,e));u?c.lineTo(a,b):c.moveTo(a,b)}c.stroke();c.setLineDash([]);
+  c.fillStyle='#fff';circ(c,x0,y0,6);c.fillStyle='#0a7c86';circ(c,x0,y0,3.5);
+  c.font='800 13px Nunito,sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='rgba(6,30,36,.85)';c.strokeText(o.p,x0,y0+20);c.fillStyle='#fff';c.fillText(o.p,x0,y0+20);
+  if(done){const pr=(t*30)%26;c.strokeStyle='#ff4d2e';c.lineWidth=3;c.globalAlpha=1-pr/26;c.beginPath();c.arc(x1,y1,10+pr,0,Math.PI*2);c.stroke();c.globalAlpha=1}
+  c.fillStyle='#ff4d2e';circ(c,x1,y1,5);
+  const [px,py]=Q(e),[qx,qy]=Q(Math.min(1,e+.01)),[rx,ry]=Q(Math.max(0,e-.01)),ang=Math.atan2(qy-ry,qx-rx),hop=Math.sin(Math.PI*e),sc=done?.8:.85+.55*hop;
+  if(!done||t<FLY+.6)drawPlane(c,px,py-(done?0:0),ang,sc*(done?Math.max(0,1-(t-FLY)/.6)*.2+.8:1));
+  if(done&&t>=FLY+.6)drawPlane(c,x1+14,y1-4,0,.7);
   c.fillStyle='rgba(6,30,36,.88)';c.fillRect(0,418,W,122);
   drawFlag(c,s.id,24,436,132,88);
   c.textAlign='left';c.fillStyle='#fff';c.font='42px "Lilita One",sans-serif';c.fillText(s.p,176,478);
   c.font='700 19px Nunito,sans-serif';c.fillStyle='#bfe9ee';c.fillText(s.b+(MODES[s.m].night?' · noite':s.m==='sunset'?' · pôr do sol':''),178,506);
+  c.font='700 15px Nunito,sans-serif';c.fillStyle='#fff';c.globalAlpha=.75;c.fillText('Partida: '+o.p+' · '+PLM[S.sel].n+' viaja para o jogo',178,528);c.globalAlpha=1;
   c.textAlign='right';c.font='800 15px Nunito,sans-serif';c.fillStyle='#bfe9ee';c.fillText(M.n===4?'Time adversário':'Dupla adversária',936,458);
   c.font='30px "Lilita One",sans-serif';c.fillStyle='#ffd23f';c.fillText(M.opp.n,936,492);
-  c.font='800 15px Nunito,sans-serif';c.fillStyle='#fff';c.globalAlpha=done?.6+.4*Math.sin(t*5):.8;c.fillText(done?(TOUCH?'Toque na tela para começar':'Clique na tela ou aperte espaço para começar'):'Sorteando o país…',936,522);c.globalAlpha=1;
+  c.font='800 15px Nunito,sans-serif';c.fillStyle='#fff';c.globalAlpha=done?.6+.4*Math.sin(t*5):.8;c.fillText(done?(TOUCH?'Toque na tela para começar':'Clique na tela ou aperte espaço para começar'):'Voando para '+s.p+'…',936,522);c.globalAlpha=1;
   c.textAlign='center';c.font='26px "Lilita One",sans-serif';c.fillStyle='#fff';c.fillText(M.camp?CM[S.camp.act.id].n:'Amistoso',W/2,26);
 }
 
@@ -622,13 +688,13 @@ const oppZ=(s,f)=>-s*f*ZL;
 const PARTS=[[22,'pé'],[42,'perna'],[60,'coxa'],[88,'peito'],[1e9,'cabeça']];
 const partOf=(p,b)=>PARTS.find(([h])=>b.h-p.h<h)[1];
 function mkP(side,st,L,atk,def,lv,name,num,ai,dl){return{side,x:0,z:0,h:0,vx:0,vz:0,vh:0,g:true,st,L,atk,def,lv,name,num,run:0,dive:0,ddx:0,ddz:0,blk:0,cool:0,it:null,itT:0,dcool:0,dom:0,ai,hum:!ai,dl,plan:'auto',react:0,tx:0,tz:0,ex:0,ez:0,key:-1,chase:false,part:'',partT:0,act:null,actT:0,ap:null,at:0}}
-function plP(id,ai){const P=S.pl[id],p=PLM[id];return Object.assign(mkP(-1,stats(id),p.L,P.atk,P.def,{atk:P.mv[P.atk],def:P.mv[P.def]},p.n,p.num,ai,clamp(2+P.lvl*.5,2,5)),{id})}
+function plP(id,ai){const P=S.pl[id],p=PLM[id];return Object.assign(mkP(-1,der(stats(id)),p.L,P.atk,P.def,{atk:P.mv[P.atk],def:P.mv[P.def]},p.n,p.num,ai,clamp(2+P.lvl*.5,2,5)),{id})}
 const ANIM=.35;
 const animOf=pt=>pt==='cabeça'?'cabeça':pt==='peito'?'peito':pt==='coxa'?'coxa':'pé';
 function partPt(p,part){const f=-p.side;return part==='coxa'?[p.x,p.h+54,p.z+f*16]:part==='pé'?[p.x,p.h+45,p.z+f*22]:part==='cabeça'?[p.x,p.h+100,p.z+f*6]:[p.x,p.h+72,p.z+f*10]}
-function resP(){return mkP(-1,{vel:4,salto:4,pot:4,ctrl:4,ref:4},rivLook(),'cabecada','dominio',{atk:1,def:1},'Reserva',Math.ceil(rnd(12,30)),true,3)}
+function resP(){return mkP(-1,der({vel:4,salto:4,chute:4,cabeca:4,coxa:4,peito:4,forca:4}),rivLook(),'cabecada','dominio',{atk:1,def:1},'Reserva',Math.ceil(rnd(12,30)),true,3)}
 function cpuP(d,L){
-  const cs=Object.fromEntries(SK.map(k=>[k,clamp(Math.round(1.5+d*1.25+rnd(-1,1)),1,MAXST)]));
+  const cs=der(Object.fromEntries(SK.map(k=>[k,clamp(Math.round(1.5+d*1.25+rnd(-1,1)),1,MAXST)])));
   const ca=pick(d<2?['cabecada','pingo']:['cabecada','pingo','voleio','shark']),cd=pick(d<3?['dominio','mergulho']:['dominio','mergulho','bloqueio']),cl=clamp(Math.ceil(d/1.4),1,5);
   return mkP(1,cs,L,ca,cd,{atk:cl,def:cl},'',Math.ceil(rnd(1,20)),true,d);
 }
@@ -647,14 +713,14 @@ function startMatch(d,opp,pal,camp){
   if(TOUCH&&!document.fullscreenElement)goFull(false);
   const id=S.sel,pid=partnerId(),n=camp?(S.camp.act.mode||2):modeN();
   opp.L2=opp.L2||rivLook();
-  const mates=[pid,...Object.keys(S.pl).filter(k=>k!==id&&k!==pid)].slice(0,n-1).map(k=>plP(k,true));
+  const mates=[pid,...Object.keys(S.pl).filter(k=>k!==id&&k!==pid)].filter(Boolean).slice(0,n-1).map(k=>plP(k,true));
   while(mates.length<n-1)mates.push(resP());
   const cpus=[cpuP(d,opp.L),cpuP(d,opp.L2)];while(cpus.length<n)cpus.push(cpuP(d,rivLook()));
-  const si=pick(SCENES.map((_,i)=>i).filter(i=>SCENES[i].id!==S.lastScene)),scn=SCENES[si];S.lastScene=scn.id;
-  M={n,d,opp,camp,scene:scn,introT:0,go:false,seq:[...Array.from({length:22},()=>Math.floor(Math.random()*SCENES.length)),si],bg:bgFor(scn.id),pal,t:0,q:[],chg:null,lastPw:null,sc:[0,0],state:'serve',server:-1,srv:{'-1':0,'1':0},timer:0,msg:'',msgT:0,ts:0,tc:0,lp:null,la:'',
+  const home0=PLM[id].nat,si=pick(SCENES.map((_,i)=>i).filter(i=>SCENES[i].id!==S.lastScene&&SCENES[i].id!==home0)),scn=SCENES[si];S.lastScene=scn.id;
+  M={n,d,opp,camp,scene:scn,introT:0,go:false,from:SCM[home0],bg:bgFor(scn.id),pal,t:0,q:[],chg:null,lastPw:null,sc:[0,0],state:'serve',server:-1,srv:{'-1':0,'1':0},timer:0,msg:'',msgT:0,ts:0,tc:0,lp:null,la:'',
     p:[plP(id,false),...mates,...cpus],b:{x:0,z:0,h:0,vx:0,vz:0,vh:0,rot:0,last:0}};
   for(const k in K)K[k]=false;
-  $('sL').textContent=n===4?'Time de '+PLM[id].n.split(' ')[0]:PLM[id].n.split(' ')[0]+' & '+PLM[pid].n.split(' ')[0];$('sR').textContent=opp.n;
+  $('sL').textContent=n===4?'Time de '+fname(id):fname(id)+' & '+fname(pid);$('sR').textContent=opp.n;
   $('mInfo').textContent=(camp?CM[S.camp.act.id].n+' · ':'Amistoso · ')+(n===4?'quarteto 4x4 · ':'duplas · ')+'rival nível '+d+' · '+scn.b+', '+scn.p;
   $('over').hidden=true;
   show('match');sizeCv();place();M.state='intro';M.msgT=0;document.body.classList.add('intro');
@@ -683,7 +749,7 @@ const who=p=>p.hum?'':p.side<0?' do parceiro':' do rival';
 const fx=x=>clamp(x,-XW+20,XW-20);
 const OKP={cabecada:['cabeça'],pingo:['pé','perna','coxa','peito','cabeça'],voleio:['pé','perna','coxa'],shark:PARTS.map(p=>p[1])};
 function attack(p,pt){
-  const b=M.b,s=p.side,st=p.st;let m=p.atk,lv=p.lv.atk,imp=false;
+  const b=M.b,s=p.side,st=partSt(p.st,pt);let m=p.atk,lv=p.lv.atk,imp=false;
   if(m==='shark'&&p.g){m='cabecada';lv=1}
   if(m==='shark')pt='pé';else if(!OKP[m].includes(pt)){imp=true;lv=1}
   p.part=pt;
@@ -698,10 +764,10 @@ function attack(p,pt){
   flash(imp?'Ataque de '+pt+who(p):MV[m].n+(p.hum?'!':who(p)));
 }
 function touch(p,a){
-  const b=M.b,s=p.side,st=p.st;p.cool=.5;
+  const b=M.b,s=p.side;p.cool=.5;
   if(M.ts!==s){M.ts=s;M.tc=0}
   M.tc++;b.last=s;M.lp=p;M.la='';
-  const pt=a?a.part:p.dive>0?'pé':partOf(p,b);p.part=pt;p.partT=.9;
+  const pt=a?a.part:p.dive>0?'pé':partOf(p,b),st=partSt(p.st,pt);p.part=pt;p.partT=.9;
   if(!(p.at>0)||a){p.ap=animOf(pt);p.at=ANIM}
   if(M.tc>3)return point(-s,'Quatro toques!');
   if(a){p.act=null;p.actT=0;return partTouch(p,a,pt)}
@@ -725,7 +791,7 @@ function contact(p){
   if(d<RB+reach)touch(p);
 }
 function partTouch(p,a,pt){
-  const b=M.b,s=p.side,st=p.st,pw=a.pw,mates=team(s).filter(q=>q!==p);
+  const b=M.b,s=p.side,st=partSt(p.st,pt),pw=a.pw,mates=team(s).filter(q=>q!==p);
   if(pt==='peito'){const e=p.def==='dominio'?Math.max(0,20-p.lv.def*5):Math.max(6,40-st.ctrl*3);aim(b,fx(p.x*.6+rnd(-e,e)),clamp(p.z-s*(30+pw*90),s<0?-ZL+20:30,s<0?-30:ZL-20),150+pw*110,1+pw*.4);return flash('Domínio de peito '+Math.round(pw*100)+'%')}
   if(pt==='coxa'||pw<.5){const e=Math.max(4,(pt==='coxa'?34:46)-st.ctrl*3),q=mates.sort((u,v)=>Math.hypot(u.x-p.x,u.z-p.z)-Math.hypot(v.x-p.x,v.z-p.z))[0];aim(b,fx((q?q.x:p.x)+rnd(-e,e)),ownZ(s,.2)+rnd(-e,e)*.5,160+pw*90,1.1+pw*.25);return flash((pt==='coxa'?'Levantada de coxa ':'Levantada de '+pt+' ')+Math.round(pw*100)+'%')}
   M.la='atk';
@@ -799,7 +865,7 @@ function humanThink(p){
   if(sv){p.vx=p.vz=0;if(M.timer>6)serve(p)}
 }
 function step(h){
-  if(M.state==='intro'){M.introT+=h;M.q.length=0;for(const k in K)if(k.endsWith('p'))K[k]=false;if(M.introT>9||(M.go&&M.introT>2.4))place();return}
+  if(M.state==='intro'){M.introT+=h;M.q.length=0;for(const k in K)if(k.endsWith('p'))K[k]=false;if(M.introT>10||(M.go&&M.introT>FLY))place();return}
   M.t+=h;M.msgT-=h;M.timer+=M.state==='serve'?h:0;
   const b=M.b;
   if(M.lastPw)M.lastPw.t-=h;
@@ -860,10 +926,12 @@ function drawFront(c,L,x,y,s,o){
   if(L.hs==='black')circ(c,0,-101,17);
   if(L.hs==='dread'){c.strokeStyle=L.hair;c.lineWidth=4;c.lineCap='round';for(const i of [-11,-6,6,11]){c.beginPath();c.moveTo(i*.8,-106);c.lineTo(i,-82);c.stroke()}}
   if(L.hs==='rabo'&&!o.back){c.beginPath();c.ellipse(-13,-93,5,9,.4,0,Math.PI*2);c.fill()}
+  if(L.hs==='longo')rr(c,-14,-108,28,30,8);
+  if(L.hs==='coque')circ(c,0,-114,7);
   c.fillStyle=L.skin;circ(c,0,-100,12);
   c.fillStyle=L.hair;
   if(o.back){if(L.hs==='moi')rr(c,-3,-114,7,16,3);else if(L.hs!=='careca')circ(c,0,-101,12.6);if(L.hs==='rabo'){c.beginPath();c.ellipse(0,-87,5,10,0,0,Math.PI*2);c.fill()}}
-  else{if(['curto','rabo','dread'].includes(L.hs)){c.beginPath();c.arc(0,-101,12.6,Math.PI*1.02,Math.PI*1.98);c.fill()}if(L.hs==='moi')rr(c,-3,-115,7,14,3);c.fillStyle='#1a1a1a';circ(c,-4,-99,1.7);circ(c,4,-99,1.7)}
+  else{if(['curto','rabo','dread','longo','coque'].includes(L.hs)){c.beginPath();c.arc(0,-101,12.6,Math.PI*1.02,Math.PI*1.98);c.fill()}if(L.hs==='moi')rr(c,-3,-115,7,14,3);c.fillStyle='#1a1a1a';circ(c,-4,-99,1.7);circ(c,4,-99,1.7)}
   if(L.hs==='careca'){c.fillStyle='rgba(255,255,255,.25)';circ(c,-3,-106,3.5)}
   if(L.band){c.fillStyle=L.band;c.fillRect(-12.5,-105,25,4)}
   if(nod){c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=3;for(const sx of [-1,0,1]){c.beginPath();c.moveTo(sx*10,-122);c.lineTo(sx*16,-132-nod*6);c.stroke()}}

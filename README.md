@@ -5,10 +5,12 @@ Jogo de futvôlei para navegador e celular, feito em HTML, CSS e JavaScript puro
 ## O que tem
 
 - Partidas em 3D, com a câmera atrás do seu time, em duplas (2x2, o padrão) ou quarteto (4x4) contra a CPU.
-- 20 praias famosas do mundo, algumas à noite. Antes de cada jogo, um mapa-múndi sorteia o país e mostra a bandeira, uma seta no local, o nome do país e a dupla rival.
+- 20 praias famosas do mundo, algumas à noite. Ao tocar em jogar, a praia já fica definida, e no mapa-múndi um aviãozinho sai do país do seu jogador e pousa no país sede. Aparecem a bandeira, o nome do país e a dupla rival.
 - Toques só com pé, perna, coxa, peito ou cabeça. O círculo de ações tem Pular no centro e, em volta, Cabeça, Pé, Peito e Coxa. O boneco faz o movimento na tela, e a força depende de quanto tempo você segura o botão.
 - Alvo na areia mostrando onde a bola vai cair.
-- Jogadores com aparências e atributos diferentes, jogadas de ataque e defesa que evoluem, moedas, XP e campeonatos em chave.
+- No início você escolhe 1 de 5 jogadores (homens e mulheres), todos no nível 1, cada um com uma nacionalidade.
+- Elenco de 101 jogadores, desbloqueados um por um com moedas. Os mais avançados já chegam com nível, jogadas e atributos (Velocidade, Pulo, Chute, Cabeceio, Coxa, Peito e Força) mais altos.
+- Jogadas de ataque e defesa que evoluem, moedas, XP e campeonatos em chave.
 - No celular: joystick virtual, botões em relevo que vibram, tela cheia na horizontal.
 - Instalável como app (PWA) e funciona offline depois da primeira visita.
 
