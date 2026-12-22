@@ -10,6 +10,9 @@ Jogo de futvôlei para navegador e celular, feito em HTML, CSS e JavaScript puro
 - Alvo na areia mostrando onde a bola vai cair.
 - No início você escolhe 1 de 5 jogadores (homens e mulheres), todos no nível 1, cada um com uma nacionalidade.
 - Elenco de 101 jogadores, desbloqueados um por um com moedas. Os mais avançados já chegam com nível, jogadas e atributos (Velocidade, Pulo, Chute, Cabeceio, Coxa, Peito e Força) mais altos.
+- Saque pelo chão: o jogador faz um montinho de areia com o pé, se abaixa, coloca a bola e chuta.
+- Jogo em até 3 sets: os dois primeiros até 18 pontos e o terceiro até 15, sempre com 2 de diferença (Iguais e Vantagem na reta final).
+- Troca de lado a cada set: de um lado o mar (com surfistas nas praias de dia), do outro o calçadão com prédios, quiosques, árvores, pedestres, corredores, ciclistas e carros.
 - Jogadas de ataque e defesa que evoluem, moedas, XP e campeonatos em chave.
 - No celular: joystick virtual, botões em relevo que vibram, tela cheia na horizontal.
 - Instalável como app (PWA) e funciona offline depois da primeira visita.
