@@ -1,5 +1,5 @@
 // Futvôlei Areia: funciona offline depois da primeira visita.
-const CACHE = 'futvolei-v5';
+const CACHE = 'futvolei-v6';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

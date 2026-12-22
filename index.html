@@ -172,7 +172,7 @@ body.touch.inm main{padding:0}
       <div><b>Volta ao mundo</b>Ao tocar em jogar, a praia do jogo já fica definida entre 20 praias famosas, algumas à noite. No mapa-múndi, um aviãozinho sai do país do seu jogador e pousa no país sede. Aparecem a bandeira, o país e a dupla rival.</div><div><b>Elenco de 101</b>Você começa escolhendo 1 de 5 jogadores, homens e mulheres, todos no nível 1. Os outros são desbloqueados um por um com moedas, e os mais avançados já vêm com Pulo, Chute, Cabeceio, Coxa, Peito e Força altos.</div>
       <div><b>Mover</b>Visão 3D de trás do seu time. No celular, o joystick à esquerda anda para frente, para trás e para os lados. No teclado, use as setas ou WASD.</div>
       <div><b>Círculo de ações</b>No centro fica Pular. Em volta: Cabeça em cima, Pé embaixo, Peito à direita e Coxa à esquerda. No teclado: espaço, E, Q, R e F.</div>
-      <div><b>Força</b>Segure o botão e solte quando a bola chegar. O medidor mostra a força. Com pé ou cabeça, até 50% a bola sobe para o parceiro e acima disso vira ataque. Peito amortece e coxa levanta. O alvo na areia mostra onde a bola vai cair.</div>
+      <div><b>Força</b>Segure o botão e solte quando a bola chegar. O medidor mostra a força. Com pé ou cabeça, até 50% a bola sobe para o parceiro e acima disso vira ataque. Peito amortece e coxa levanta. No 3º toque da sua dupla, qualquer parte (cabeça, pé, peito ou coxa) manda a bola para o outro lado se você usar pelo menos 30% de força. Cabeça depois de pular manda a bola de cima para baixo. O alvo na areia mostra onde a bola vai cair.</div>
       <div><b>Jogadas equipadas</b>O ataque equipado sai nos toques fortes: Voleio no pé, Cabeçada na cabeça, Voadora no pé durante o salto e Pingo entre 50% e 65%. A defesa é automática: Bloqueio ao pular colado na rede, Carrinho ao apertar Pé com a bola longe e Domínio no peito.</div>
       <div><b>Saque e lados</b>O saque é pelo chão: o jogador faz um montinho de areia com o pé, se abaixa, põe a bola em cima e chuta quando você aperta Pé. A cada set as duplas trocam de lado: de um lado você vê o mar, com surfistas nas praias de dia, e do outro o calçadão, com prédios, quiosques, árvores, gente caminhando, correndo e pedalando.</div><div><b>Sem mãos</b>A bola só pode ser tocada com pé, perna, coxa, peito ou cabeça. A parte usada aparece em cima do jogador.</div>
       <div><b>Regras</b>Até 3 toques por time, sem usar as mãos. Bola na areia rival ou jogada fora pelo rival é ponto de vocês. O jogo é em até 3 sets, e vence quem ganhar 2. Os dois primeiros vão até 18 pontos e o terceiro até 15, sempre com 2 de diferença: no empate na reta final fica Iguais, e quem faz o ponto seguinte fica com a Vantagem.</div>
@@ -846,8 +846,19 @@ function contact(p){
   const d=p.dive>0?seg3(b.x,b.h,b.z,[p.x,p.h+10,p.z],[p.x+p.ddx*75,p.h+16,p.z+p.ddz*75]):Math.hypot(Math.hypot(b.x-p.x,b.z-p.z),b.h-clamp(b.h,p.h+6,p.h+106));
   if(d<RB+reach)touch(p);
 }
+function spike(b,s,tx,tz){
+  for(const f of [.25,.35,.45,.55,.65])for(let T=.62;T>=.26;T-=.04){const z=oppZ(s,f),vz=(z-b.z)/T,vh=(RB-b.h+.5*GG*T*T)/T;if(vh>-40)continue;const tn=-b.z/vz;
+    if(tn>0&&tn<T&&b.h+vh*tn-.5*GG*tn*tn>NH+RB+6){b.vx=(tx-b.x)/T;b.vz=vz;b.vh=vh;return true}}
+  return false}
 function partTouch(p,a,pt){
   const b=M.b,s=p.side,st=partSt(p.st,pt),pw=a.pw,mates=team(s).filter(q=>q!==p);
+  const last=M.tc>=3||!mates.length;
+  if(last&&(pw<.5||pt==='peito'||pt==='coxa')){M.la='atk';const pc=Math.round(pw*100)+'%';
+    if(pw<.3){aim(b,fx(p.x+rnd(-40,40)),ownZ(s,.1),RB,.75);return flash('3º toque fraco ('+pc+'): não passou')}
+    if(pt==='cabeça'&&!p.g&&b.h>NH+40&&spike(b,s,fx(rnd(-.7,.7)*XW),0))return flash('Cabeçada de cima '+pc);
+    const e=Math.max(10,64-st.ctrl*4),tx=(K.l||K.r)?(K.r?1:-1)*XW*rnd(.4,.8):rnd(-.7,.7)*XW;
+    aim(b,tx+rnd(-1,1)*e*.8,oppZ(s,clamp(.2+pw*.6+rnd(-.1,.1),.15,.92))+rnd(-1,1)*e,RB,1.35-pw*.5);
+    return flash('Passou de '+pt+' '+pc)}
   if(pt==='peito'){const e=p.def==='dominio'?Math.max(0,20-p.lv.def*5):Math.max(6,40-st.ctrl*3);aim(b,fx(p.x*.6+rnd(-e,e)),clamp(p.z-s*(30+pw*90),s<0?-ZL+20:30,s<0?-30:ZL-20),150+pw*110,1+pw*.4);return flash('Domínio de peito '+Math.round(pw*100)+'%')}
   if(pt==='coxa'||pw<.5){const e=Math.max(4,(pt==='coxa'?34:46)-st.ctrl*3),q=mates.sort((u,v)=>Math.hypot(u.x-p.x,u.z-p.z)-Math.hypot(v.x-p.x,v.z-p.z))[0];aim(b,fx((q?q.x:p.x)+rnd(-e,e)),ownZ(s,.2)+rnd(-e,e)*.5,160+pw*90,1.1+pw*.25);return flash((pt==='coxa'?'Levantada de coxa ':'Levantada de '+pt+' ')+Math.round(pw*100)+'%')}
   M.la='atk';
@@ -859,6 +870,7 @@ function partTouch(p,a,pt){
   if(mv==='pingo'){tz=oppZ(s,rnd(.1,.25));T=Math.max(.6,.85-lv*.03);err=Math.max(4,30-st.ctrl*2-lv*3)}
   else if(mv==='shark'){tz=oppZ(s,rnd(.3,.9));T=Math.max(.3,.62-f*.12-st.pot*.03-lv*.05);err=Math.max(8,55-st.ctrl*4-lv*4+f*f*20)}
   else{tz=oppZ(s,mv==='cabecada'?rnd(.35,.85):rnd(.55,.95));T=Math.max(.32,1-f*.45-st.pot*.025-lv*.03);err=Math.max(6,(mv==='cabecada'?50:64)-st.ctrl*5-lv*4+f*f*30)}
+  if(pt==='cabeça'&&!p.g&&b.h>NH+40&&spike(b,s,tx+rnd(-1,1)*err*.6,0))return flash('Cabeçada de cima '+Math.round(pw*100)+'%');
   if(!p.g)T*=.85;if(b.h>NH)T*=.88;
   aim(b,tx+rnd(-1,1)*err*.8,tz+rnd(-1,1)*err,RB,T);
   flash((mv==='voleio'?'Chute':MV[mv].n)+' '+Math.round(pw*100)+'%');
@@ -1069,7 +1081,7 @@ const TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch\b/.test(location.
 if(TOUCH)document.body.classList.add('touch');
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 function start(d){load(d);window.claude?.hot?.snapshot?.(()=>({S}));show('home')}
-window.__fv={drawFlag,bgFor,SCENES,styleOf,drawScene3,get M(){return M},get S(){return S},K,startMatch,rivLook};
+window.__fv={touch,drawFlag,bgFor,SCENES,styleOf,drawScene3,get M(){return M},get S(){return S},K,startMatch,rivLook};
 document.fonts?.ready.then(()=>{if(view==='home')renderHome()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
