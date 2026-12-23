@@ -45,3 +45,11 @@ Abra o endereço do GitHub Pages no celular.
 | `icon-192.png`, `icon-512.png` | Ícones do app |
 
 Ao mudar o jogo, troque o nome do cache (`futvolei-v2`) em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
+
+## Estilo visual
+
+Tudo é desenhado por código no canvas, em estilo de ilustração de quadrinhos: contorno de nanquim, cor chapada, sombra e brilho recortados.
+
+- `drawBody` monta cada atleta a partir de um esqueleto 3D. `poseOf` define as poses (corrida, chute, voadora, coxa, cabeça, peito, saque, carrinho) e `tones` calcula sombra e brilho a partir das cores do jogador.
+- `drawScene3` desenha as praias e o calçadão em camadas (fundo, meio e frente).
+- Em aparelhos lentos, a partida reduz a resolução sozinha.
