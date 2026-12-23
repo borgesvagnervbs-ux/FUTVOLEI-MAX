@@ -12,6 +12,10 @@ Jogo de futvôlei para navegador e celular, feito em HTML, CSS e JavaScript puro
 - Elenco de 101 jogadores, desbloqueados um por um com moedas. Os mais avançados já chegam com nível, jogadas e atributos (Velocidade, Pulo, Chute, Cabeceio, Coxa, Peito e Força) mais altos.
 - Saque pelo chão: o jogador segura a bola com as duas mãos, faz um montinho de areia com o pé, coloca a bola em cima e chuta. Uma linha em parábola com um alvo no fim mostra onde o saque vai cair, e abaixo de 40% de força a bola não passa da rede.
 - Botão Ataque: apertado antes do toque, manda a bola para o outro lado no 1º, 2º ou 3º toque. Sem ele, a bola fica com a sua dupla.
+- Jogadores destros e canhotos: o pé bom aparece na lista de skills e muda o chute, a coxa e o lado do saque.
+- Ataque de peito e coxa com alcance realista: perto da rede a bola cai logo do outro lado, no pulo vai um pouco mais fundo e de longe não passa.
+- Comemorações: cada jogador do elenco tem a sua, feita no fim de cada set. Quem vence o jogo se abraça antes de comemorar.
+- Tela VS antes da partida, com o rosto e o nome dos jogadores dos dois lados.
 - Jogo em até 3 sets: os dois primeiros até 18 pontos e o terceiro até 15, sempre com 2 de diferença (Iguais e Vantagem na reta final).
 - Troca de lado a cada set: de um lado o mar (com surfistas nas praias de dia), do outro o calçadão com prédios, quiosques, árvores, pedestres, corredores, ciclistas e carros.
 - Jogadas de ataque e defesa que evoluem, moedas, XP e campeonatos em chave.
