@@ -10,7 +10,8 @@ Jogo de futvôlei para navegador e celular, feito em HTML, CSS e JavaScript puro
 - Alvo na areia mostrando onde a bola vai cair.
 - No início você escolhe 1 de 5 jogadores (homens e mulheres), todos no nível 1, cada um com uma nacionalidade.
 - Elenco de 101 jogadores, desbloqueados um por um com moedas. Os mais avançados já chegam com nível, jogadas e atributos (Velocidade, Pulo, Chute, Cabeceio, Coxa, Peito e Força) mais altos.
-- Saque pelo chão: o jogador faz um montinho de areia com o pé, se abaixa, coloca a bola e chuta.
+- Saque pelo chão: o jogador segura a bola com as duas mãos, faz um montinho de areia com o pé, coloca a bola em cima e chuta. Uma linha em parábola com um alvo no fim mostra onde o saque vai cair, e abaixo de 40% de força a bola não passa da rede.
+- Botão Ataque: apertado antes do toque, manda a bola para o outro lado no 1º, 2º ou 3º toque. Sem ele, a bola fica com a sua dupla.
 - Jogo em até 3 sets: os dois primeiros até 18 pontos e o terceiro até 15, sempre com 2 de diferença (Iguais e Vantagem na reta final).
 - Troca de lado a cada set: de um lado o mar (com surfistas nas praias de dia), do outro o calçadão com prédios, quiosques, árvores, pedestres, corredores, ciclistas e carros.
 - Jogadas de ataque e defesa que evoluem, moedas, XP e campeonatos em chave.
@@ -21,7 +22,7 @@ O progresso fica salvo no navegador do aparelho (localStorage).
 
 ## Controles no teclado
 
-Setas ou WASD movem, espaço pula, E cabeça, Q pé, R peito, F coxa. Segure para dar força e solte na hora do toque. Segure ← ou → ao atacar para mirar.
+Setas ou WASD movem, espaço pula, E cabeça, Q pé, R peito, F coxa, X liga o ataque. No saque, as setas movem o alvo. Segure para dar força e solte na hora do toque. Segure ← ou → ao atacar para mirar.
 
 ## Publicar com GitHub Pages
 
@@ -44,7 +45,7 @@ Abra o endereço do GitHub Pages no celular.
 | `sw.js` | Service worker que guarda o jogo para funcionar offline |
 | `icon-192.png`, `icon-512.png` | Ícones do app |
 
-Ao mudar o jogo, troque o nome do cache (`futvolei-v2`) em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
+Ao mudar o jogo, troque o nome do cache (`futvolei-v8`) em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
 
 ## Estilo visual
 
