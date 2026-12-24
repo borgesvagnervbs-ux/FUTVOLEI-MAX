@@ -5,7 +5,7 @@ Jogo de futvôlei para navegador e celular, feito em HTML, CSS e JavaScript puro
 ## O que tem
 
 - Partidas em 3D, com a câmera atrás do seu time, em duplas (2x2, o padrão) ou quarteto (4x4) contra a CPU.
-- 20 praias famosas do mundo, algumas à noite. Ao tocar em jogar, a praia já fica definida, e no mapa-múndi um aviãozinho sai do país do seu jogador e pousa no país sede. Aparecem a bandeira, o nome do país e a dupla rival.
+- 22 praias famosas do mundo, algumas à noite. Os Estados Unidos têm três: Havaí, Califórnia (Santa Monica, com o píer) e Miami (South Beach, com os hotéis art déco). Ao tocar em jogar, a praia já fica definida, e no mapa-múndi um aviãozinho sai do país do seu jogador e pousa no país sede. Aparecem a bandeira, o nome do país e a dupla rival.
 - Toques só com pé, perna, coxa, peito ou cabeça. O círculo de ações tem Pular no centro e, em volta, Cabeça, Pé, Peito e Coxa. O boneco faz o movimento na tela, e a força depende de quanto tempo você segura o botão.
 - Alvo na areia mostrando onde a bola vai cair.
 - No início você escolhe 1 de 5 jogadores (homens e mulheres), todos no nível 1, cada um com uma nacionalidade.
@@ -49,7 +49,7 @@ Abra o endereço do GitHub Pages no celular.
 | `sw.js` | Service worker que guarda o jogo para funcionar offline |
 | `icon-192.png`, `icon-512.png` | Ícones do app |
 
-Ao mudar o jogo, troque o nome do cache (`futvolei-v8`) em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
+Ao mudar o jogo, troque o nome do cache (`futvolei-v10`) em `sw.js` por um número novo para os celulares baixarem a versão atualizada.
 
 ## Estilo visual
 
